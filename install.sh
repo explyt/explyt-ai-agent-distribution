@@ -10,7 +10,7 @@
 # Node, npm or administrator rights.
 set -eu
 
-EXPLYT_NODE_VERSION="22.23.3"
+EXPLYT_NODE_VERSION="22.24.0"
 PACKAGE="@explyt/ai-agent"
 
 fail() {

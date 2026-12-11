@@ -15,7 +15,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
-$ExplytNodeVersion = "22.23.3"
+$ExplytNodeVersion = "22.24.0"
 $Package = "@explyt/ai-agent"
 
 function Fail([string]$Message) {
