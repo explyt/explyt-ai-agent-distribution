@@ -120,10 +120,16 @@ mkdir -p "$root/install"
 [ -f "$userconfig" ] || printf 'registry=https://registry.npmjs.org/\n' > "$userconfig"
 
 printf 'Fetching %s@%s\n' "$PACKAGE" "$tag" >&2
-# Only the variables npm needs; a user's npm_config_* must not reach it (RQ-21).
+# Filter inside Node: passing proxy URLs to env -i would expose credentials in argv.
+# Keep npm_config_* out of npm pack (RQ-21), without losing the proxy or corporate CA.
 # NODE_OPTIONS: no post-quantum TLS key share, which some routes to the registry freeze (issue #483).
 no_pq='--import=data:text/javascript,import%20tls%20from%22node:tls%22;tls.DEFAULT_ECDH_CURVE=%22X25519:P-256:P-384%22'
-tarball="$(cd "$work" && env -i HOME="$HOME" PATH="$node_dir/bin:/usr/bin:/bin" NODE_OPTIONS="$no_pq" "$node_bin" "$npm_cli" pack "$PACKAGE@$tag" \
+tarball="$(cd "$work" && PATH="$node_dir/bin:/usr/bin:/bin" NODE_OPTIONS="$no_pq" "$node_bin" -e '
+  for (const key of Object.keys(process.env)) {
+    if (!/^(HOME|PATH|NODE_OPTIONS|NODE_EXTRA_CA_CERTS|NODE_USE_SYSTEM_CA|SSL_CERT_FILE|SSL_CERT_DIR|HTTPS?_PROXY|NO_PROXY)$/i.test(key)) delete process.env[key];
+  }
+  require(process.argv[1]);
+' "$npm_cli" pack "$PACKAGE@$tag" \
   --cache "$cache" --userconfig "$userconfig" --silent)" || fail "cannot fetch $PACKAGE@$tag"
 tar -xzf "$work/$tarball" -C "$work" package/dist/install/installer.js || fail "the $PACKAGE tarball carries no installer"
 
